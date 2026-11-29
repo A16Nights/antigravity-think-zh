@@ -30,7 +30,6 @@
 > **Scope & Why Native Gemini Is Not Affected**
 > - **Built for External Custom Models**: Think-ZH targets external reasoning models mounted into Antigravity (e.g., via **[Azure Orbit](https://github.com/A16Nights/antigravity-azure-orbit)** such as DeepSeek, Qwen, GLM, or MiniMax that stream native `reasoning_content`). When enabled, it **only activates on external custom models** and silently skips native Antigravity models with zero extra token overhead.
 > - **Why It Cannot Work on Native Gemini**: Google Cloud Code does not send Gemini's raw internal thoughts to the client. Instead, Google's server-side **Thought Summarizer** rewrites internal reasoning into an English third-person summary (alongside an encrypted `thoughtSignature` that cannot be decrypted locally). Client-side prompts or hooks cannot disable or change the summarizer's output language.
-> - **How to Read Native Gemini Thoughts in Chinese**: Use **[Azure Prism](https://github.com/A16Nights/antigravity-azure-prism)** to translate the returned thought summaries on demand.
 
 A zero-dependency thinking-language controller for **external custom reasoning models** in **Google Antigravity**. Uses **`external-model-guard` + lifecycle hooks (`PreInvocation` enabled by default with per-turn deduplication + optional `SessionStart`) + optional static fallback + MCP Server + Sidecar UI** to keep external model `thinking / reasoning` in Simplified Chinese without mistranslating code, paths, or error logs, and lets you hot-switch back to default English anytime.
 
@@ -193,7 +192,7 @@ node --test tests/think-zh.test.mjs
 </picture>
 </h2>
 
-All **11 Azure Suite plugins** share a unified **Neko Glass UI**, synchronized **Azure Theme Center** (`~/.gemini/azure-theme.json`), and customizable **Sidebar Navigation Hub** (`~/.gemini/azure-sidebar-nav.json`):
+All **10 Azure Suite plugins** share a unified **Neko Glass UI**, synchronized **Azure Theme Center** (`~/.gemini/azure-theme.json`), and customizable **Sidebar Navigation Hub** (`~/.gemini/azure-sidebar-nav.json`):
 
 | Plugin | Repository | Core Capability |
 | --- | --- | --- |
@@ -204,7 +203,6 @@ All **11 Azure Suite plugins** share a unified **Neko Glass UI**, synchronized *
 | 🌌 **Lanxi Memory — Cognitive Graph Memory** | [antigravity-lanxi-memory](https://github.com/A16Nights/antigravity-lanxi-memory) | 5-layer Markdown cognitive graph, CJK FTS5, tidal forgetting curves & starfield UI |
 | 💎 **Soul.md Studio — Persona Cards & Memory** | [antigravity-soul-md](https://github.com/A16Nights/antigravity-soul-md) | Hot-swappable persona cards, workspace binding, external-model anchor & layered memory |
 | 💭 **Think-ZH — Chinese Reasoning Switcher** &nbsp;`✦ This Repo` | [antigravity-think-zh](https://github.com/A16Nights/antigravity-think-zh) | Simplified Chinese / English reasoning switcher with dual-channel anti-drift hooks |
-| 🔮 **Azure Prism — Chain-of-Thought Translator** | [antigravity-azure-prism](https://github.com/A16Nights/antigravity-azure-prism) | Native MCP App Chain-of-Thought viewer with keyless zero-token MT & LLM translation |
 | 🪄 **Azure Wand — Windows Desktop & Web Automation** | [antigravity-azure-wand](https://github.com/A16Nights/antigravity-azure-wand) | Low-intrusion Windows desktop & web automation with 15-state independent AI cursor, pack gallery & importer |
 | 🍃 **Azure Drop — Drag-Drop Files & Screenshot Helper** | [antigravity-azure-drop](https://github.com/A16Nights/antigravity-azure-drop) | Zero-`app.asar` drag/paste native mention pills, lossless PNG capture, image thumbnails/lightbox & breadcrumb context menu |
 | 🔭 **Azure Lens — Multi-Account Gemini Sidekick** &nbsp;`Beta` | [antigravity-azure-lens](https://github.com/A16Nights/antigravity-azure-lens) | 1:1 native dual-state Gemini sidebar, dual-tab isolation, multi-account auto-detect, in-app modals & MCP research/review |

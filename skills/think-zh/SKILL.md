@@ -12,7 +12,6 @@ description: Manage thinking/reasoning language presets (Simplified Chinese or d
 - **适用对象**：通过苍蓝星轨（`azure-orbit`）等挂载到 Antigravity 的外部推理模型（如 DeepSeek、Qwen、GLM、MiniMax 等直接透传原生 `reasoning_content` 的模型）。
 - **为何无法对原生 Gemini 生效**：Google Cloud Code 服务端不会将 Gemini 的原始内部思考下发给客户端，而是由云端 **Thought Summarizer** 将模型内部思考压缩改写成客观的英文第三人称摘要（并附带不可在本地解密的加密 `thoughtSignature`）；客户端注入任何提示词都无法关闭或修改云端摘要器的输出语言。
 - **开启行为**：`PreInvocation`（默认开启）与 `SessionStart` Hook 均内置 `external-model-guard` 守卫，**仅在识别到外部自定义模型时触发注入**，使用原生 Gemini / Antigravity 内置模型时自动静默跳过（零额外 Token 消耗）。
-- **原生 Gemini 替代方案**：若希望在原生 Gemini 会话中阅读中文版思考摘要，请使用苍蓝棱镜（`azure-prism`）进行按需翻译。
 
 ## 可用 MCP 工具
 
