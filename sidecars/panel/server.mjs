@@ -166,6 +166,11 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 200, store.getStatus());
         return;
       }
+      if (req.method === "GET" && pathname === "/api/diagnostics") {
+        const st = store.loadState();
+        sendJson(res, 200, { ok: true, recentDecisions: Array.isArray(st.recentDecisions) ? st.recentDecisions : [] });
+        return;
+      }
       if (req.method === "POST" && pathname === "/api/config") {
         const body = await readBody(req);
         sendJson(res, 200, store.updateConfig(body));

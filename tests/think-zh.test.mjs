@@ -100,6 +100,8 @@ test("normalize and resolveConfig handle casing, trimming, and invalid fallbacks
     injectPerTurn: true,
     perTurnScope: "every_invocation",
     customText: "只用简体中文推理",
+    modelOverrides: {},
+    reanchorEveryNInvocations: 4,
     updatedAt: ""
   });
 });
