@@ -516,3 +516,30 @@ test("Sidecar panel HTTP server enforces token auth and syncs config changes", a
   assert.equal(resetJson.config.injectPrompt, false);
   assert.equal(resetJson.config.injectPerTurn, true);
 });
+
+test("Wave1 P0: every_invocation is NOT blocked by same_turn_followup when initialNumSteps is set", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "think-zh-p0-"));
+  try {
+    const store = new ThinkZhStore({ dataDir: tmp });
+    store.updateConfig({ thinkingLanguage: "zh", injectPerTurn: true, perTurnScope: "every_invocation" });
+    const r1 = store.evaluatePreInvocation({
+      conversationId: "conv-every-1",
+      model: "models/deepseek/deepseek-reasoner",
+      initialNumSteps: 5,
+      invocationNum: 1,
+      userMessage: "请分析这段代码"
+    });
+    const r2 = store.evaluatePreInvocation({
+      conversationId: "conv-every-1",
+      model: "models/deepseek/deepseek-reasoner",
+      initialNumSteps: 5,
+      invocationNum: 2,
+      userMessage: "请分析这段代码"
+    });
+    assert.equal(r1.shouldInject, true);
+    assert.equal(r2.shouldInject, true);
+    assert.equal(r2.reason, "every_invocation");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
