@@ -12,7 +12,7 @@ const store = new ThinkZhStore();
 const TOOLS = [
   {
     name: "think_zh_status",
-    description: "查看思语中文（Think-ZH）当前思考语言档位、各通道开关、每轮策略、规则文件同步状态与注入预览。注意：本插件专为外部自定义推理模型设计，开启后默认仅对外部模型生效，无法对原生 Gemini 生效（Google 云端 Thought Summarizer 不下发原始思考）。",
+    description: "查看思语 · ThinkLang 当前思考语言档位（简体中文 / 日语 / 默认英文）、允许内部模型开关、各通道开关、每轮策略、规则文件同步状态与注入预览。",
     inputSchema: {
       type: "object",
       properties: {}
@@ -20,26 +20,30 @@ const TOOLS = [
   },
   {
     name: "think_zh_set",
-    description: "设置思语中文（Think-ZH）的思考语言档位、每轮强化/开场注入（均仅对外部模型生效）、静态全局规则兜底开关或自定义指令，并立即持久化。注意：无法改变原生 Gemini 的云端英文思考摘要。",
+    description: "设置思语 · ThinkLang 的思考语言档位（zh / ja / en）、是否允许基础思考注入对内部模型生效、每轮强化/开场注入、静态全局规则兜底开关或自定义指令，并立即持久化。",
     inputSchema: {
       type: "object",
       properties: {
         thinkingLanguage: {
           type: "string",
-          enum: ["zh", "en"],
-          description: "思考语言档位：'zh' 为简体中文思考，'en' 为默认英文思考（仅约束回复跟随提问语言）"
+          enum: ["zh", "ja", "en"],
+          description: "思考语言档位：'zh' 为简体中文思考，'ja' 为日语思考（常体），'en' 为默认英文思考（仅约束回复跟随提问语言）"
+        },
+        allowNativeModels: {
+          type: "boolean",
+          description: "独立开关：是否允许基础思考语言注入（PreInvocation / SessionStart）对 Antigravity 内部模型生效（默认关闭；其他仅外部模型功能保持不变）"
         },
         injectPrompt: {
           type: "boolean",
-          description: "是否启用静态全局规则兜底（写入 rules/AGENTS.md；默认关闭，开启后宿主会无差别加载给含原生 Gemini 在内的所有模型）"
+          description: "是否启用静态全局规则兜底（写入 rules/AGENTS.md；默认关闭，开启后宿主会无差别加载给所有模型）"
         },
         injectSessionStart: {
           type: "boolean",
-          description: "是否启用新会话启动时的一次性开场注入（SessionStart Hook，仅对外部自定义模型生效）"
+          description: "是否启用新会话启动时的一次性开场注入（SessionStart Hook，默认仅对外部自定义模型生效，开启 allowNativeModels 后也对内部模型生效）"
         },
         injectPerTurn: {
           type: "boolean",
-          description: "是否启用每轮前置强化（PreInvocation Hook，默认开启，仅对外部自定义模型生效，Antigravity 原生模型自动跳过）"
+          description: "是否启用每轮前置强化（PreInvocation Hook，默认开启，默认仅对外部自定义模型生效，开启 allowNativeModels 后也对内部模型生效）"
         },
         perTurnScope: {
           type: "string",
@@ -61,7 +65,7 @@ const TOOLS = [
       properties: {
         thinkingLanguage: {
           type: "string",
-          enum: ["zh", "en"],
+          enum: ["zh", "ja", "en"],
           description: "要预览的思考语言档位，不填则沿用当前设置"
         },
         injectPrompt: {
@@ -77,7 +81,7 @@ const TOOLS = [
   },
   {
     name: "think_zh_reset",
-    description: "将思语中文（Think-ZH）恢复为默认配置（简体中文思考 + 开启仅外部模型生效的 PreInvocation 回合去重强化 + 关闭静态全局规则与 SessionStart + 清空自定义文本），并同步 rules/AGENTS.md。",
+    description: "将思语 · ThinkLang 恢复为默认配置（简体中文思考 + 关闭对内部模型生效 + 开启 PreInvocation 回合去重强化 + 关闭静态全局规则与 SessionStart + 清空自定义文本），并同步 rules/AGENTS.md。",
     inputSchema: {
       type: "object",
       properties: {}

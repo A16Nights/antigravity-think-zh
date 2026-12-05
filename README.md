@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" alt="思语中文——外接模型中文思考切换 · Think-ZH — Chinese Reasoning Switcher" width="100%">
+  <img src="assets/readme/hero-light.svg" alt="思语 · ThinkLang — 多语思考语言切换" width="100%">
 </picture>
 
 <p>
@@ -17,7 +17,7 @@
 </p>
 
 <p>
-  <strong>思语中文——外接模型中文思考切换 · 专为外部推理模型准备：引导外接模型从第一个字起全程使用简体中文思考与推理，原生 Antigravity / Gemini 模型自动跳过</strong>
+  <strong>思语 · ThinkLang — 多语思考语言切换 · 支持简体中文 / 日语（常体）/ 默认英文三档热切换，默认仅对外部模型生效，并可独立开启「允许对内部模型生效」</strong>
 </p>
 
 <p>
@@ -27,31 +27,32 @@
 </div>
 
 > [!IMPORTANT]
-> **适用范围与原生 Gemini 限制说明**
-> - **专为外部模型准备**：本插件面向通过 **[苍蓝星轨 (Azure Orbit)](https://github.com/A16Nights/antigravity-azure-orbit)** 等方式挂载到 Antigravity 的**外部推理模型**（如 DeepSeek、Qwen、GLM、MiniMax 等直接透传原生 `reasoning_content` 的模型）。开启后**仅在使用外部模型时自动生效**，使用 Antigravity 原生模型时自动静默跳过，零额外 Token 消耗。
-> - **为何无法对原生 Gemini 生效**：Google Cloud Code 服务端不会将 Gemini 的原始内部思考下发给客户端，而是由云端 **Thought Summarizer** 将内部思考压缩改写成客观的英文第三人称摘要返回（并附带本地无法解密的加密 `thoughtSignature`）。因此任何客户端提示词或 Hook 都无法关闭或更改云端摘要器的输出语言。
+> **适用范围与内部模型开关说明**
+> - **默认仅对外部模型生效**：默认面向通过 **[苍蓝星轨 (Azure Orbit)](https://github.com/A16Nights/antigravity-azure-orbit)** 等方式挂载到 Antigravity 的**外部推理模型**（如 DeepSeek、Qwen、GLM、MiniMax 等直接透传原生 `reasoning_content` 的模型），使用 Antigravity 内部模型时自动静默跳过，零额外 Token 消耗。
+> - **独立「允许对内部模型生效」开关（默认关闭）**：开启后允许基础思考语言注入（`PreInvocation` / `SessionStart`）对内部模型生效；其他仅外部模型的专属桥接功能仍保持原样。
+> - **关于原生 Gemini**：Google Cloud Code 服务端默认由云端 **Thought Summarizer** 输出英文第三人称摘要，客户端提示词无法更改云端摘要器的输出语言。
 
-面向 **Google Antigravity** 外部自定义推理模型的零依赖思考语言控制插件。通过 **外接模型智能守卫（`external-model-guard`）+ 生命周期 Hook（默认开启 `PreInvocation` 回合去重强化 + 可选 `SessionStart`）+ 可选静态兜底规则 + MCP Server + Sidecar UI**，让外接推理模型的内部思维链（`thinking / reasoning`）稳定保持简体中文，不强行翻译代码、路径与命令，并支持随时热切换。
+面向 **Google Antigravity** 推理模型的零依赖多语思考语言控制插件。通过 **外接模型智能守卫（`external-model-guard`）+ 独立内部模型开关 + 生命周期 Hook（默认开启 `PreInvocation` 回合去重强化 + 可选 `SessionStart`）+ 可选静态兜底规则 + MCP Server + Sidecar UI**，让推理模型的内部思维链（`thinking / reasoning`）稳定保持简体中文或自然简明的日语，不强行翻译代码、路径与命令，并支持随时热切换。
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<h4>💭 外部模型首字起中文思考</h4>
-专为透传原生 <code>reasoning_content</code> 的外接推理模型设计；涵盖任务分析、工具调用前后推理与报错诊断，严格保留代码与路径原文。
+<h4>💭 简体中文 / 日语 / 默认英文三档热切</h4>
+支持 <code>zh</code>（简体中文）、<code>ja</code>（自然简明日语常体）与 <code>en</code>（默认回退）三档一键切换，严格保留代码与路径原文。
 </td>
 <td width="50%" valign="top">
-<h4>🛡️ 仅外部模型生效 · 原生自动跳过</h4>
-内置 <code>external-model-guard</code> 守卫，自动识别 <code>custom_models.json</code> 与外接模型标识；原生 Gemini / Antigravity 模型默认静默跳过，零无效注入。
+<h4>🛡️ 默认仅外部模型 · 可独立开启内部模型</h4>
+内置 <code>external-model-guard</code> 守卫默认仅外部模型生效；提供独立的「允许对内部模型生效」开关（默认关闭），其余外部专属功能保持原样。
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h4>👁️ 自定义文案 & 注入实时预览</h4>
-支持编写 <code>customText</code> 覆盖内置规则，留空一键还原；面板实时预览每轮 Hook、开场注入与静态兜底的完整文本。
+支持编写 <code>customText</code> 覆盖内置规则并自动保存，留空一键还原；面板实时预览每轮 Hook、开场注入与静态兜底的完整文本。
 </td>
 <td width="50%" valign="top">
 <h4>⚡ 热切换感知与回合级去重</h4>
-支持 <code>per_user_turn</code> / <code>every_invocation</code> 两种粒度，同轮多步工具调用自动去重，中途切换 <code>zh ↔ en</code> 自动通知模型即时更新。
+支持 <code>per_user_turn</code> / <code>every_invocation</code> 两种粒度，同轮多步工具调用自动去重，中途切换 <code>zh ↔ ja ↔ en</code> 自动通知模型即时更新。
 </td>
 </tr>
 </table>

@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-en-dark.svg">
-  <img src="assets/readme/hero-en-light.svg" alt="Think-ZH — Chinese Reasoning Switcher" width="100%">
+  <img src="assets/readme/hero-en-light.svg" alt="ThinkLang (思语) — Multi-Language Reasoning Switcher" width="100%">
 </picture>
 
 <p>
@@ -17,7 +17,7 @@
 </p>
 
 <p>
-  <strong>Think-ZH — Chinese Reasoning Switcher · Built for external custom reasoning models: keep internal reasoning in Simplified Chinese from char #1 while automatically skipping native Antigravity / Gemini models</strong>
+  <strong>ThinkLang (思语) — Multi-Language Reasoning Switcher · Hot-switch reasoning between Simplified Chinese, Japanese (plain form), and Default English; external-model-only by default with an independent toggle for native models</strong>
 </p>
 
 <p>
@@ -27,31 +27,32 @@
 </div>
 
 > [!IMPORTANT]
-> **Scope & Why Native Gemini Is Not Affected**
-> - **Built for External Custom Models**: Think-ZH targets external reasoning models mounted into Antigravity (e.g., via **[Azure Orbit](https://github.com/A16Nights/antigravity-azure-orbit)** such as DeepSeek, Qwen, GLM, or MiniMax that stream native `reasoning_content`). When enabled, it **only activates on external custom models** and silently skips native Antigravity models with zero extra token overhead.
-> - **Why It Cannot Work on Native Gemini**: Google Cloud Code does not send Gemini's raw internal thoughts to the client. Instead, Google's server-side **Thought Summarizer** rewrites internal reasoning into an English third-person summary (alongside an encrypted `thoughtSignature` that cannot be decrypted locally). Client-side prompts or hooks cannot disable or change the summarizer's output language.
+> **Scope & Independent Native-Model Toggle**
+> - **External-Model-Only by Default**: ThinkLang targets external reasoning models mounted into Antigravity (e.g., via **[Azure Orbit](https://github.com/A16Nights/antigravity-azure-orbit)** such as DeepSeek, Qwen, GLM, or MiniMax) and silently skips native Antigravity models by default.
+> - **Independent `allowNativeModels` Toggle (Off by Default)**: Enable this switch when you want basic thinking-language injection (`PreInvocation` / `SessionStart`) to also apply to native models; other external-model-only bridges remain unchanged.
+> - **About Native Gemini**: Google's server-side **Thought Summarizer** rewrites native Gemini thoughts into English third-person summaries, which client-side prompts cannot alter.
 
-A zero-dependency thinking-language controller for **external custom reasoning models** in **Google Antigravity**. Uses **`external-model-guard` + lifecycle hooks (`PreInvocation` enabled by default with per-turn deduplication + optional `SessionStart`) + optional static fallback + MCP Server + Sidecar UI** to keep external model `thinking / reasoning` in Simplified Chinese without mistranslating code, paths, or error logs, and lets you hot-switch back to default English anytime.
+A zero-dependency multi-language thinking controller for **Google Antigravity**. Uses **`external-model-guard` + independent native-model toggle + lifecycle hooks (`PreInvocation` + optional `SessionStart`) + optional static fallback + MCP Server + Sidecar UI** to keep model `thinking / reasoning` in Simplified Chinese or natural plain Japanese, or revert to default English anytime.
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<h4>💭 Chinese Reasoning for External Models</h4>
-Designed for external models streaming native <code>reasoning_content</code>; covers planning, tool reasoning, and debugging while keeping code and raw errors verbatim.
+<h4>💭 Chinese / Japanese / Default English</h4>
+Hot-switch between <code>zh</code> (Simplified Chinese), <code>ja</code> (natural plain Japanese), and <code>en</code> (model default) while keeping code and raw errors verbatim.
 </td>
 <td width="50%" valign="top">
-<h4>🛡️ External-Model-Only Guard</h4>
-Built-in <code>external-model-guard</code> detects <code>custom_models.json</code> and external model IDs; native Gemini / Antigravity models are skipped silently with zero overhead.
+<h4>🛡️ External Guard + Native Toggle</h4>
+Skips native models by default via <code>external-model-guard</code>; toggle <code>allowNativeModels</code> independently when needed without affecting external-only features.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h4>👁️ Custom Directives & Live Preview</h4>
-Override built-in directives with <code>customText</code> (clear to restore defaults) and preview exact Hook and optional static fallback payloads live in the panel.
+Override built-in directives with auto-saved <code>customText</code> (clear to restore defaults) and preview exact Hook and optional static fallback payloads live in the panel.
 </td>
 <td width="50%" valign="top">
 <h4>⚡ Hot-Switch Aware & Deduplicated</h4>
-Choose <code>per_user_turn</code> or <code>every_invocation</code> granularity; mid-session <code>zh ↔ en</code> switches notify the external model automatically on the next turn.
+Choose <code>per_user_turn</code> or <code>every_invocation</code> granularity; mid-session <code>zh ↔ ja ↔ en</code> switches notify the model automatically on the next turn.
 </td>
 </tr>
 </table>

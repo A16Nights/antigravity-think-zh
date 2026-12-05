@@ -25,13 +25,13 @@ async function main() {
       return;
     }
   }
-  // 仅对使用外接自定义模型时生效；Antigravity 原生模型（含 Gemini）自动跳过
-  if (!isExternalModel(input)) {
+  const store = new ThinkZhStore();
+  const cfg = store.loadConfig();
+  // 默认仅对使用外接自定义模型时生效；除非显式开启 allowNativeModels
+  if (!isExternalModel(input) && !cfg.allowNativeModels) {
     process.stdout.write("{}\n");
     return;
   }
-  const store = new ThinkZhStore();
-  const cfg = store.loadConfig();
   if (!cfg.injectSessionStart) {
     process.stdout.write("{}\n");
     return;

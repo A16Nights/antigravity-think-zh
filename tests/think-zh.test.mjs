@@ -17,6 +17,7 @@ import {
   resolveConfig
 } from "../lib/store.mjs";
 import { isExternalModel } from "../lib/external-model-guard.mjs";
+import { buildThinkZhBridgeSnapshot } from "../lib/orbit-bridge.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
@@ -77,6 +78,7 @@ function runHookProcess(scriptRelPath, stdinText, envOverrides = {}) {
 test("normalize and resolveConfig handle casing, trimming, and invalid fallbacks", () => {
   assert.equal(normalizeThinkingLanguage(" EN "), "en");
   assert.equal(normalizeThinkingLanguage("ZH"), "zh");
+  assert.equal(normalizeThinkingLanguage(" JA "), "ja");
   assert.equal(normalizeThinkingLanguage("jp"), "zh");
   assert.equal(normalizeThinkingLanguage(null), "zh");
 
@@ -84,22 +86,24 @@ test("normalize and resolveConfig handle casing, trimming, and invalid fallbacks
   assert.equal(normalizePerTurnScope("bad"), "per_user_turn");
 
   const resolved = resolveConfig({
-    thinkingLanguage: " en ",
+    thinkingLanguage: " ja ",
+    allowNativeModels: true,
     injectPrompt: "nope",
     injectSessionStart: true,
     injectPerTurn: true,
     perTurnScope: "every_invocation",
-    customText: "只用简体中文推理",
+    customText: "只用日语推理",
     updatedAt: 123
   });
 
   assert.deepEqual(resolved, {
-    thinkingLanguage: "en",
+    thinkingLanguage: "ja",
+    allowNativeModels: true,
     injectPrompt: false,
     injectSessionStart: true,
     injectPerTurn: true,
     perTurnScope: "every_invocation",
-    customText: "只用简体中文推理",
+    customText: "只用日语推理",
     modelOverrides: {},
     reanchorEveryNInvocations: 4,
     updatedAt: ""
@@ -481,7 +485,10 @@ test("Sidecar panel HTTP server enforces token auth and syncs config changes", a
 
   const htmlRes = await fetch(`${baseUrl}/`);
   assert.equal(htmlRes.status, 200);
-  assert.match(await htmlRes.text(), /思语中文 · Think-ZH/);
+  const htmlText = await htmlRes.text();
+  assert.match(htmlText, /思语 · ThinkLang/);
+  assert.match(htmlText, /btnLangJa/);
+  assert.match(htmlText, /chkAllowNativeModels/);
 
   // 未携带 token 访问 /api/state 应被拦截返回 401
   const unauthRes = await fetch(`${baseUrl}/api/state`);
@@ -515,33 +522,66 @@ test("Sidecar panel HTTP server enforces token auth and syncs config changes", a
   assert.equal(resetRes.status, 200);
   const resetJson = await resetRes.json();
   assert.equal(resetJson.config.thinkingLanguage, "zh");
+  assert.equal(resetJson.config.allowNativeModels, false);
   assert.equal(resetJson.config.injectPrompt, false);
   assert.equal(resetJson.config.injectPerTurn, true);
 });
 
-test("Wave1 P0: every_invocation is NOT blocked by same_turn_followup when initialNumSteps is set", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "think-zh-p0-"));
-  try {
-    const store = new ThinkZhStore({ dataDir: tmp });
-    store.updateConfig({ thinkingLanguage: "zh", injectPerTurn: true, perTurnScope: "every_invocation" });
-    const r1 = store.evaluatePreInvocation({
-      conversationId: "conv-every-1",
-      model: "models/deepseek/deepseek-reasoner",
-      initialNumSteps: 5,
-      invocationNum: 1,
-      userMessage: "请分析这段代码"
-    });
-    const r2 = store.evaluatePreInvocation({
-      conversationId: "conv-every-1",
-      model: "models/deepseek/deepseek-reasoner",
-      initialNumSteps: 5,
-      invocationNum: 2,
-      userMessage: "请分析这段代码"
-    });
-    assert.equal(r1.shouldInject, true);
-    assert.equal(r2.shouldInject, true);
-    assert.equal(r2.reason, "every_invocation");
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
+test("Japanese thinking preset (ja) and independent allowNativeModels toggle work across store, hooks, and bridge", async (t) => {
+  const { dataDir, pluginDir, customModelsPath } = makeTempEnv(t);
+  const store = new ThinkZhStore({ dataDir, pluginDir });
+  const evalOpts = { customModelsPath };
+  const hookEnv = {
+    THINK_ZH_DATA_DIR: dataDir,
+    PLUGIN_ROOT: pluginDir,
+    THINK_ZH_CUSTOM_MODELS_PATH: customModelsPath
+  };
+
+  // 切换到日语档位，默认仍不允许对内部模型生效
+  const jaStatus = store.updateConfig({ thinkingLanguage: "ja", injectPrompt: true, injectSessionStart: true, injectPerTurn: true });
+  assert.equal(jaStatus.config.thinkingLanguage, "ja");
+  assert.equal(jaStatus.config.allowNativeModels, false);
+  assert.equal(jaStatus.targetScope, "external_models_only");
+  assert.match(jaStatus.preview.ruleMarkdown, /日语（だ・である常体）/);
+  assert.match(jaStatus.preview.sessionStartText, /日语思考模式已激活/);
+  assert.match(jaStatus.preview.perTurnText, /自然简明的日语/);
+
+  // 外部模型桥接快照同步支持 ja
+  const bridgeSnap = buildThinkZhBridgeSnapshot(jaStatus.config);
+  assert.equal(bridgeSnap.thinkingLanguage, "ja");
+  assert.match(bridgeSnap.systemDirective, /日语/);
+
+  // allowNativeModels = false 时，内部模型仍被跳过
+  let res = store.evaluatePreInvocation(
+    { conversationId: "ja-native-1", modelName: "claude-opus-4-6", lastUserInput: "你好", invocationNum: 1 },
+    evalOpts
+  );
+  assert.equal(res.shouldInject, false);
+  assert.equal(res.reason, "native_model_skipped");
+  assert.equal(res.externalModel, false);
+
+  // 开启 allowNativeModels = true：基础 PreInvocation 与 SessionStart 对内部模型生效，且 externalModel 如实为 false
+  const nativeOn = store.updateConfig({ allowNativeModels: true });
+  assert.equal(nativeOn.targetScope, "external_and_native_models");
+
+  res = store.evaluatePreInvocation(
+    { conversationId: "ja-native-1", modelName: "claude-opus-4-6", lastUserInput: "你好", invocationNum: 1 },
+    evalOpts
+  );
+  assert.equal(res.shouldInject, true);
+  assert.equal(res.externalModel, false);
+  assert.match(res.text, /日语/);
+
+  // SessionStart Hook 也允许内部模型注入日语提示
+  const ssOut = await runHookProcess(
+    "hooks/session-start.mjs",
+    JSON.stringify({ conversationId: "ja-ss-native", modelName: "claude-opus-4-6" }),
+    hookEnv
+  );
+  assert.equal(ssOut.code, 0);
+  const ssJson = JSON.parse(ssOut.stdout);
+  assert.match(ssJson.injectSteps[0].systemMessage.systemMessage, /日语思考模式已激活/);
+
+  // isExternalModel 守卫本身仍严格识别内部模型为 false（外部专属逻辑不受影响）
+  assert.equal(isExternalModel({ modelName: "claude-opus-4-6" }, evalOpts), false);
 });

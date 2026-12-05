@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>思语中文 · Think-ZH</title>
+  <title>思语 · ThinkLang</title>
   <style>
     :root {
       --bg: #f5f7fb;
@@ -205,11 +205,11 @@
 
     .preset-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
 
-    @media (max-width: 340px) {
+    @media (max-width: 440px) {
       .preset-grid {
         grid-template-columns: 1fr;
       }
@@ -551,23 +551,24 @@
           <circle cx="91" cy="81" r="4.2" fill="#fff" />
         </svg>
         <div>
-          <div class="brand-title">思语中文 · Think-ZH</div>
-          <div class="brand-sub">外部推理模型思考语言控制器（原生 Gemini 不适用）</div>
+          <div class="brand-title">思语 · ThinkLang</div>
+          <div class="brand-sub">多语种推理思考语言控制器（简体中文 / 日本語 / English）</div>
         </div>
       </div>
       <div class="badges header-actions" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span class="badge">仅外部模型</span>
+        <span id="scopeBadge" class="badge">仅外部模型</span>
         <span id="langBadge" class="badge">加载中</span>
         <span id="syncBadge" class="badge ok">已同步</span>
         <button type="button" id="btnThemeToggle" title="切换明暗主题" style="padding:4px 8px;font-size:13px;line-height:1;">☀️</button>
       </div>
     </header>
 
-    <section class="notice-card" aria-label="适用范围与原生 Gemini 限制说明">
-      <div class="notice-title">⚠️ 适用范围说明：专为外部模型准备 · 无法对原生 Gemini 生效</div>
+    <section class="notice-card" aria-label="适用范围与原生模型说明">
+      <div class="notice-title">💡 适用范围说明：默认仅外部模型生效 · 可按需开启内部模型</div>
       <ul class="notice-list">
-        <li><strong>仅对外部模型生效</strong>：默认通过外接模型守卫自动识别，仅在使用通过苍蓝星轨等挂载的外部模型（如 DeepSeek、Qwen、GLM、MiniMax 等透传原生 <code>reasoning_content</code> 的模型）时触发；使用 Antigravity 原生模型时自动静默跳过，零额外 Token 消耗。</li>
-        <li><strong>为何无法对原生 Gemini 生效</strong>：Google Cloud Code 服务端不会将 Gemini 的原始内部思考下发到客户端，而是由云端 <strong>Thought Summarizer</strong> 压缩改写成英文第三人称摘要（并附带加密 <code>thoughtSignature</code>）；任何客户端提示词都无法关闭或更改云端摘要器的输出语言。</li>
+        <li><strong>默认仅对外部模型生效</strong>：默认通过外接模型守卫自动识别，仅在使用通过苍蓝星轨等挂载的外部模型（如 DeepSeek、Qwen、GLM、MiniMax 等）时触发；使用 Antigravity 内部模型时自动静默跳过，零额外 Token 消耗。</li>
+        <li><strong>可选允许对内部模型生效</strong>：可在下方独立开启「允许对内部模型生效」，仅放行基础思考语言注入（每轮前置强化 / 开场注入），其余仅外部模型的专属桥接功能仍保持原样。</li>
+        <li><strong>关于原生 Gemini</strong>：Google 服务端默认由云端 <strong>Thought Summarizer</strong> 改写英文摘要，客户端提示词无法修改云端摘要器语言；该开关主要适用于透传原始思考的内部/外部推理模型。</li>
       </ul>
     </section>
 
@@ -579,28 +580,46 @@
       <div class="preset-grid">
         <button type="button" class="preset-btn" data-lang="zh" id="btnLangZh">
           <div class="preset-head">
-            <span>简体中文思考</span>
+            <span>简体中文</span>
             <span class="preset-tag">推荐</span>
           </div>
-          <div class="preset-desc">强制内部推理从首字起使用简体中文，代码与路径保留原文。</div>
+          <div class="preset-desc">内部推理从首字起全程使用简体中文，代码与路径保留原文。</div>
+        </button>
+        <button type="button" class="preset-btn" data-lang="ja" id="btnLangJa">
+          <div class="preset-head">
+            <span>日语思考</span>
+            <span class="preset-tag">日本語</span>
+          </div>
+          <div class="preset-desc">内部推理从首字起使用自然简明的日语常体，代码与路径保留原文。</div>
         </button>
         <button type="button" class="preset-btn" data-lang="en" id="btnLangEn">
           <div class="preset-head">
-            <span>默认英文思考</span>
+            <span>默认英文</span>
             <span class="preset-tag">默认回退</span>
           </div>
-          <div class="preset-desc">思考交给模型默认行为，仅保留回复跟随提问语言。</div>
+          <div class="preset-desc">思考交给模型默认行为，仅保留回复跟随用户提问语言。</div>
         </button>
       </div>
     </section>
 
     <section class="card">
-      <div class="section-title"><span>注入通道</span><span style="font-weight:500;text-transform:none;">默认仅对外部模型生效</span></div>
+      <div class="section-title"><span>注入通道</span><span id="channelScopeHint" style="font-weight:500;text-transform:none;">默认仅对外部模型生效</span></div>
       <div class="switch-list">
         <div class="switch-row">
           <div class="switch-info">
-            <div class="switch-label">每轮前置强化（PreInvocation · 仅外部模型）</div>
-            <div class="switch-sub">默认开启；命中外部自定义模型时按回合去重注入，Antigravity 原生模型自动静默跳过</div>
+            <div class="switch-label">允许对内部模型生效（默认关闭）</div>
+            <div class="switch-sub">独立开关：开启后允许基础思考语言注入（每轮前置强化 / 开场注入）作用于内部模型；其他仅外部模型功能保持原样</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="chkAllowNativeModels" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <div class="switch-info">
+            <div class="switch-label">每轮前置强化（PreInvocation）</div>
+            <div class="switch-sub">默认开启；按回合去重注入当前思考语言指令（未开启上方开关时仅外部模型生效）</div>
           </div>
           <label class="toggle">
             <input type="checkbox" id="chkPerTurn" />
@@ -609,7 +628,7 @@
         </div>
 
         <div id="scopeBox" class="scope-box hidden">
-          <span class="switch-sub" style="font-weight: 600;">每轮强化触发粒度（仅外部模型）</span>
+          <span class="switch-sub" style="font-weight: 600;">每轮强化触发粒度</span>
           <div class="seg">
             <button type="button" class="seg-btn" id="scopeUserTurn" data-scope="per_user_turn">每轮提问一次</button>
             <button type="button" class="seg-btn" id="scopeEveryInv" data-scope="every_invocation">每次调用模型</button>
@@ -618,8 +637,8 @@
 
         <div class="switch-row">
           <div class="switch-info">
-            <div class="switch-label">新会话开场注入（SessionStart · 仅外部模型）</div>
-            <div class="switch-sub">仅当会话启动入参识别为外部模型时追加一次高权重系统提醒</div>
+            <div class="switch-label">新会话开场注入（SessionStart）</div>
+            <div class="switch-sub">会话启动时追加一次高权重系统提醒（未开启内部模型开关时仅外部模型生效）</div>
           </div>
           <label class="toggle">
             <input type="checkbox" id="chkSessionStart" />
@@ -630,7 +649,7 @@
         <div class="switch-row">
           <div class="switch-info">
             <div class="switch-label">静态全局规则兜底（rules/AGENTS.md · 默认关闭）</div>
-            <div class="switch-sub">可选兼容开关：开启后宿主会无差别加载给所有模型（含原生 Gemini），日常建议保持关闭</div>
+            <div class="switch-sub">可选兼容开关：开启后宿主会无差别加载给所有模型，日常建议保持关闭</div>
           </div>
           <label class="toggle">
             <input type="checkbox" id="chkInjectPrompt" />
@@ -667,7 +686,7 @@
 
     <footer class="footer">
       <div class="footer-actions">
-        <span>能力边界：仅对透传原始思考的外部推理模型生效；原生 Gemini 思考框由 Google 云端摘要器统一输出英文，无法通过本插件修改。</span>
+        <span>说明：默认仅对外部推理模型生效；开启「允许对内部模型生效」后基础思考语言注入可作用于内部模型，其他外部专属桥接逻辑保持不变。</span>
         <button type="button" class="btn danger" id="btnReset">恢复默认</button>
       </div>
     </footer>
@@ -728,14 +747,26 @@
     function render(state) {
       currentState = state;
       const cfg = state.config || {};
-      const isZh = cfg.thinkingLanguage !== "en";
+      const lang = cfg.thinkingLanguage === "en" ? "en" : cfg.thinkingLanguage === "ja" ? "ja" : "zh";
+      const allowNative = Boolean(cfg.allowNativeModels);
+
+      const scopeBadge = document.getElementById("scopeBadge");
+      scopeBadge.textContent = allowNative ? "含内部模型" : "仅外部模型";
+      scopeBadge.className = allowNative ? "badge warn" : "badge";
+
+      const channelScopeHint = document.getElementById("channelScopeHint");
+      if (channelScopeHint) {
+        channelScopeHint.textContent = allowNative ? "基础注入已允许对内部模型生效" : "默认仅对外部模型生效";
+      }
 
       const langBadge = document.getElementById("langBadge");
       langBadge.textContent = cfg.customText?.trim()
         ? "自定义指令"
-        : isZh
-          ? "简体中文思考"
-          : "默认英文思考";
+        : lang === "ja"
+          ? "日语思考"
+          : lang === "en"
+            ? "默认英文思考"
+            : "简体中文思考";
 
       const syncBadge = document.getElementById("syncBadge");
       if (state.ruleSynced) {
@@ -746,9 +777,11 @@
         syncBadge.className = "badge warn";
       }
 
-      document.getElementById("btnLangZh").classList.toggle("active", isZh);
-      document.getElementById("btnLangEn").classList.toggle("active", !isZh);
+      document.getElementById("btnLangZh").classList.toggle("active", lang === "zh");
+      document.getElementById("btnLangJa").classList.toggle("active", lang === "ja");
+      document.getElementById("btnLangEn").classList.toggle("active", lang === "en");
 
+      document.getElementById("chkAllowNativeModels").checked = allowNative;
       document.getElementById("chkInjectPrompt").checked = Boolean(cfg.injectPrompt);
       document.getElementById("chkSessionStart").checked = Boolean(cfg.injectSessionStart);
       document.getElementById("chkPerTurn").checked = Boolean(cfg.injectPerTurn);
@@ -812,8 +845,17 @@
     document.getElementById("btnLangZh").addEventListener("click", () => {
       patchConfig({ thinkingLanguage: "zh" }, "已切换为简体中文思考");
     });
+    document.getElementById("btnLangJa").addEventListener("click", () => {
+      patchConfig({ thinkingLanguage: "ja" }, "已切换为日语思考");
+    });
     document.getElementById("btnLangEn").addEventListener("click", () => {
       patchConfig({ thinkingLanguage: "en" }, "已切换为默认英文思考");
+    });
+    document.getElementById("chkAllowNativeModels").addEventListener("change", (e) => {
+      patchConfig(
+        { allowNativeModels: e.target.checked },
+        e.target.checked ? "已允许基础思考注入对内部模型生效" : "已恢复仅对外部模型生效"
+      );
     });
     document.getElementById("chkInjectPrompt").addEventListener("change", (e) => {
       patchConfig({ injectPrompt: e.target.checked });
@@ -830,7 +872,16 @@
     document.getElementById("scopeEveryInv").addEventListener("click", () => {
       patchConfig({ perTurnScope: "every_invocation" });
     });
+    let customSaveTimer = null;
+    document.getElementById("customTextInput").addEventListener("input", () => {
+      clearTimeout(customSaveTimer);
+      customSaveTimer = setTimeout(() => {
+        const val = document.getElementById("customTextInput").value;
+        patchConfig({ customText: val }, val.trim() ? "自定义指令已自动保存" : "已恢复内置预设");
+      }, 600);
+    });
     document.getElementById("btnSaveCustom").addEventListener("click", () => {
+      clearTimeout(customSaveTimer);
       const val = document.getElementById("customTextInput").value;
       patchConfig({ customText: val }, val.trim() ? "自定义指令已生效" : "已恢复内置预设");
     });
