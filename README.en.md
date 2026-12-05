@@ -65,9 +65,9 @@ Choose <code>per_user_turn</code> or <code>every_invocation</code> granularity; 
 </h2>
 
 <p align="center">
-  <a href="assets/readme/preview-panel.png"><img src="assets/readme/preview-panel.png" alt="Think-ZH Control Panel Preview" width="520"></a>
-  <br><strong>Think-ZH · Thinking Language Switcher, Channel Controls &amp; Live Preview</strong>
-  <br><sub>Instant Chinese/English thinking toggle, granular static/hook channel switches, custom directives &amp; live injection preview</sub>
+  <a href="assets/readme/preview-panel.png"><img src="assets/readme/preview-panel.png" alt="ThinkLang Control Panel Preview" width="520"></a>
+  <br><strong>ThinkLang (思语) · Multi-Language Thinking Switcher, Native-Model Toggle &amp; Live Preview</strong>
+  <br><sub>Instant Chinese/Japanese/English thinking toggle, independent native-model switch, granular hook controls &amp; live injection preview</sub>
 </p>
 
 <h2 id="features">
@@ -77,21 +77,24 @@ Choose <code>per_user_turn</code> or <code>every_invocation</code> granularity; 
 </picture>
 </h2>
 
-### 1. Dual Thinking-Language Presets (Instant Hot-Switch)
+### 1. Multi-Language Thinking Presets (Instant Hot-Switch)
 - **Simplified Chinese Thinking (Default, `zh`)**:
   - Directs internal reasoning (task analysis, planning, pre/post tool reasoning, log triage, and final checks) to stay in Simplified Chinese from the very first token;
-  - Keeps Chinese reasoning even when prompts, code, stack traces, or tool outputs are in English;
+  - Keeps Chinese reasoning even when prompts, code, stack traces, or tool outputs are in another language;
   - Preserves code, identifiers, file paths, commands, and raw errors verbatim; final responses match the user's latest prompt language.
+- **Japanese Thinking (`ja`)**:
+  - Directs internal reasoning to use natural, concise plain Japanese (だ・である form) from the first token while preserving code, paths, and raw errors verbatim.
 - **Default English Thinking (`en`)**:
-  - Restores the model's native English reasoning habit while keeping final responses aligned with the user's language.
+  - Restores the model's native reasoning habit while keeping final responses aligned with the user's language.
 
-### 2. External-Model-Only Guard (Zero Interference on Native Models)
-- **Per-Turn Pre-Injection (`PreInvocation` + `external-model-guard`, enabled by default)**:
-  - Inspects `~/.gemini/antigravity/custom_models.json` and external model path patterns, activating **only when an external custom model is active**;
-  - Silently returns `{}` for native Antigravity / Gemini models with zero extra tokens;
-  - **Smart Deduplication & Hot-Switch Awareness**: Defaults to `per_user_turn` (once per user turn, skipping repeated tool callbacks), optionally `every_invocation`, and detects mid-conversation `zh ↔ en` switches automatically.
-- **Session Start Hook (`SessionStart` + `external-model-guard`, optional)**: Also guarded to activate only when an external custom model is detected.
-- **Static Global Fallback (`rules/AGENTS.md`, disabled by default)**: Because Antigravity loads static rules into every session including native Gemini, this channel defaults to off and is kept purely as an opt-in fallback.
+### 2. External-Model Guard + Independent Native-Model Toggle
+- **Independent `allowNativeModels` Toggle (Off by Default)**:
+  - When off, `external-model-guard` activates **only when an external custom model is active**, silently skipping native Antigravity models with zero extra tokens;
+  - When on, basic thinking-language injection (`PreInvocation` / `SessionStart`) is allowed for native models, while all other external-model-only features and bridges remain unchanged.
+- **Per-Turn Pre-Injection (`PreInvocation`, enabled by default)**:
+  - **Smart Deduplication & Hot-Switch Awareness**: Defaults to `per_user_turn` (once per user turn, skipping repeated tool callbacks), optionally `every_invocation`, and detects mid-conversation `zh ↔ ja ↔ en` switches automatically.
+- **Session Start Hook (`SessionStart`, optional)**: Injects a single high-priority reminder at session start (also governed by `allowNativeModels`).
+- **Static Global Fallback (`rules/AGENTS.md`, disabled by default)**: Kept off by default as an opt-in fallback.
 
 ### 3. Custom Directives & Live Injection Preview
 - Write custom thinking-language instructions (`customText`) right inside the panel (leave blank to restore defaults) and inspect the exact live output for both `AGENTS.md` and Hooks.
@@ -114,11 +117,11 @@ Choose <code>per_user_turn</code> or <code>every_invocation</code> granularity; 
 
 ```mermaid
 flowchart LR
-  UI["Think-ZH Sidecar / MCP"] -->|"zh ↔ en Hot Switch"| CFG["~/.gemini/think-zh/config.json"]
+  UI["ThinkLang Sidecar / MCP"] -->|"zh ↔ ja ↔ en Hot Switch"| CFG["~/.gemini/think-zh/config.json"]
   CFG --> HOOK["Default Primary Channel<br/>PreInvocation / SessionStart"]
-  HOOK -->|"external-model-guard"| DEC{"Active External Custom Model?"}
-  DEC -->|"Yes (DeepSeek / Qwen / etc.)"| INJ["Inject Deduplicated Reminder"]
-  DEC -->|"No (Native Gemini / etc.)"| SKIP["Silent Skip · Zero Overhead"]
+  HOOK -->|"external-model-guard / allowNativeModels"| DEC{"External Model or Native Allowed?"}
+  DEC -->|"Yes"| INJ["Inject Deduplicated Reminder"]
+  DEC -->|"No (Native Skipped by Default)"| SKIP["Silent Skip · Zero Overhead"]
   CFG -.->|"Off by Default · Opt-in"| RULE["Static Global Fallback<br/>rules/AGENTS.md"]
 ```
 
@@ -147,7 +150,7 @@ git clone https://github.com/A16Nights/antigravity-think-zh.git "$env:USERPROFIL
 git clone https://github.com/A16Nights/antigravity-think-zh.git ~/.gemini/config/plugins/think-zh
 ```
 
-Restart or reload Antigravity (`Ctrl+R`) and verify **Think-ZH** is enabled in **Plugins**.
+Restart or reload Antigravity (`Ctrl+R`) and verify **ThinkLang (思语)** is enabled in **Plugins**.
 
 <h2 id="mcp-tools">
 <picture>
@@ -158,8 +161,8 @@ Restart or reload Antigravity (`Ctrl+R`) and verify **Think-ZH** is enabled in *
 
 | Tool | Description |
 | --- | --- |
-| `think_zh_status` | Inspect active preset (`zh`/`en`), channel toggles, dedupe granularity, rule sync status, and live preview |
-| `think_zh_set` | Update preset, static rule toggle, `SessionStart`/`PreInvocation` toggles, granularity, or `customText` |
+| `think_zh_status` | Inspect active preset (`zh`/`ja`/`en`), `allowNativeModels`, channel toggles, dedupe granularity, rule sync status, and live preview |
+| `think_zh_set` | Update preset, `allowNativeModels`, static rule toggle, `SessionStart`/`PreInvocation` toggles, granularity, or `customText` |
 | `think_zh_preview` | Dry-run preview of generated static rules and Hook text without writing to disk |
 | `think_zh_reset` | Reset all settings to defaults and atomically re-sync `rules/AGENTS.md` |
 
@@ -203,7 +206,7 @@ All **10 Azure Suite plugins** share a unified **Neko Glass UI**, synchronized *
 | 🏛️ **Azure Corridor — Conversation & Workspace Manager** | [antigravity-azure-corridor](https://github.com/A16Nights/antigravity-azure-corridor) | Pure-native conversation & workspace sync, FTS5 search, custom quick tags, cross-workspace transfer & onboarding |
 | 🌌 **Lanxi Memory — Cognitive Graph Memory** | [antigravity-lanxi-memory](https://github.com/A16Nights/antigravity-lanxi-memory) | 5-layer Markdown cognitive graph, CJK FTS5, tidal forgetting curves & starfield UI |
 | 💎 **Soul.md Studio — Persona Cards & Memory** | [antigravity-soul-md](https://github.com/A16Nights/antigravity-soul-md) | Hot-swappable persona cards, workspace binding, external-model anchor & layered memory |
-| 💭 **Think-ZH — Chinese Reasoning Switcher** &nbsp;`✦ This Repo` | [antigravity-think-zh](https://github.com/A16Nights/antigravity-think-zh) | Simplified Chinese / English reasoning switcher with dual-channel anti-drift hooks |
+| 💭 **ThinkLang (思语) — Multi-Language Reasoning Switcher** &nbsp;`✦ This Repo` | [antigravity-think-zh](https://github.com/A16Nights/antigravity-think-zh) | Simplified Chinese / Japanese / English reasoning switcher with optional native-model toggle & anti-drift hooks |
 | 🪄 **Azure Wand — Windows Desktop & Web Automation** | [antigravity-azure-wand](https://github.com/A16Nights/antigravity-azure-wand) | Low-intrusion Windows desktop & web automation with 15-state independent AI cursor, pack gallery & importer |
 | 🍃 **Azure Drop — Drag-Drop Files & Screenshot Helper** | [antigravity-azure-drop](https://github.com/A16Nights/antigravity-azure-drop) | Zero-`app.asar` drag/paste native mention pills, lossless PNG capture, image thumbnails/lightbox & breadcrumb context menu |
 | 🔭 **Azure Lens — Multi-Account Gemini Sidekick** &nbsp;`Beta` | [antigravity-azure-lens](https://github.com/A16Nights/antigravity-azure-lens) | 1:1 native dual-state Gemini sidebar, dual-tab isolation, multi-account auto-detect, in-app modals & MCP research/review |

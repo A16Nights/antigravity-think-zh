@@ -65,9 +65,9 @@
 </h2>
 
 <p align="center">
-  <a href="assets/readme/preview-panel.png"><img src="assets/readme/preview-panel.png" alt="思语中文 Think-ZH 控制面板预览" width="520"></a>
-  <br><strong>思语中文 · 双档位思考语言控制、注入通道开关与实时预览</strong>
-  <br><sub>简体中文 / 默认英文思考一键热切、静态规则与生命周期 Hook 分项控制、自定义指令编辑及实际注入内容实时预览</sub>
+  <a href="assets/readme/preview-panel.png"><img src="assets/readme/preview-panel.png" alt="思语 · ThinkLang 控制面板预览" width="520"></a>
+  <br><strong>思语 · ThinkLang · 三语思考语言控制、内部模型独立开关与实时预览</strong>
+  <br><sub>简体中文 / 日语思考 / 默认英文一键热切、独立内部模型开关、生命周期 Hook 分项控制及实际注入内容实时预览</sub>
 </p>
 
 <h2 id="features">
@@ -77,21 +77,24 @@
 </picture>
 </h2>
 
-### 1. 双档位思考语言预设（即时热切换）
+### 1. 三语思考语言预设（即时热切换）
 - **简体中文思考（默认推荐，`zh`）**：
   - 要求模型内部思考与推理（涵盖任务分析、方案规划、工具调用前后推理、日志排查、报错诊断与最终自查）从第一个字起全程使用简体中文，禁止先用英文起草再翻译；
-  - 即使提问、代码、报错、路径或工具输出为英文，内部思考仍保持简体中文；
+  - 即使提问、代码、报错、路径或工具输出为其他语言，内部思考仍保持简体中文；
   - 代码、标识符、文件路径、命令行与报错原文保持原样；最终回复跟随用户最近一条实质提问语言。
+- **日语思考（`ja`）**：
+  - 要求模型内部思考与推理从第一个字起使用自然简明的日语常体（だ・である），不强行翻译代码、路径与报错原文，最终回复仍跟随用户提问语言。
 - **默认英文思考（`en`）**：
-  - 将内部思考语言交还模型默认英文习惯，仅保留「最终回复跟随用户提问语言」的基础约束。
+  - 将内部思考语言交还模型默认习惯，仅保留「最终回复跟随用户提问语言」的基础约束。
 
-### 2. 仅外部模型生效的智能守卫（原生模型零干扰）
-- **每轮前置强化（`PreInvocation` + `external-model-guard`，默认开启）**：
-  - 自动读取 `~/.gemini/antigravity/custom_models.json` 与外接模型路径特征，**仅在使用外部自定义模型时触发注入**；
-  - 使用 Antigravity 原生模型（含原生 Gemini）时直接静默跳过返回 `{}`，零额外 Token 消耗；
-  - **智能去重与热切换感知**：默认 `per_user_turn`（每轮用户提问注入一次，同轮工具回调自动去重），可选 `every_invocation`，并在对话中途切换 `zh` ↔ `en` 时自动通知模型更新思考语言。
-- **新会话开场提醒（`SessionStart` + `external-model-guard`，可选）**：同样仅在识别到外部模型时于会话首步注入一次思考语言锚点。
-- **静态全局规则兜底（`rules/AGENTS.md`，默认关闭）**：由于宿主会无差别将静态规则加载给包括原生 Gemini 在内的所有模型，默认保持关闭；仅在确需全模型静态兼容兜底时手动开启。
+### 2. 默认外接模型守卫 + 独立「允许对内部模型生效」开关
+- **独立内部模型开关（`allowNativeModels`，默认关闭）**：
+  - 关闭时通过 `external-model-guard` 仅对外部自定义模型触发注入，Antigravity 内部模型静默跳过、零额外开销；
+  - 开启后独立放行基础思考语言注入（`PreInvocation` / `SessionStart`）对内部模型生效，其他仅外部模型的守卫判定与星轨桥接功能保持原样不受影响。
+- **每轮前置强化（`PreInvocation`，默认开启）**：
+  - **智能去重与热切换感知**：默认 `per_user_turn`（每轮用户提问注入一次，同轮工具回调自动去重），可选 `every_invocation`，并在对话中途切换 `zh ↔ ja ↔ en` 时自动通知模型更新思考语言。
+- **新会话开场提醒（`SessionStart`，可选）**：于会话首步注入一次高权重思考语言锚点（同样受 `allowNativeModels` 独立控制）。
+- **静态全局规则兜底（`rules/AGENTS.md`，默认关闭）**：由于宿主会无差别将静态规则加载给所有模型，默认保持关闭；仅在确需全模型静态兼容兜底时手动开启。
 
 ### 3. 自定义指令文案与实时预览
 - 支持在侧栏面板直接编写自定义思考语言指令（`customText`）覆盖内置文案，留空即可一键恢复官方推荐预设；
@@ -115,11 +118,11 @@
 
 ```mermaid
 flowchart LR
-  UI["思语中文 Sidecar / MCP"] -->|"zh ↔ en 热切换"| CFG["~/.gemini/think-zh/config.json"]
+  UI["思语 · ThinkLang Sidecar / MCP"] -->|"zh ↔ ja ↔ en 热切换"| CFG["~/.gemini/think-zh/config.json"]
   CFG --> HOOK["默认主通道<br/>PreInvocation / SessionStart"]
-  HOOK -->|"external-model-guard"| DEC{"当前是否为外接自定义模型?"}
-  DEC -->|"是（DeepSeek / Qwen 等）"| INJ["按回合去重注入中文思考提醒"]
-  DEC -->|"否（原生 Gemini 等）"| SKIP["自动静默跳过 · 零额外开销"]
+  HOOK -->|"external-model-guard / allowNativeModels"| DEC{"外部模型 或 已允许内部模型?"}
+  DEC -->|"是"| INJ["按回合去重注入当前语言思考提醒"]
+  DEC -->|"否（默认跳过内部模型）"| SKIP["自动静默跳过 · 零额外开销"]
   CFG -.->|"默认关闭 · 可选兜底"| RULE["静态全局规则<br/>rules/AGENTS.md"]
 ```
 
@@ -148,7 +151,7 @@ git clone https://github.com/A16Nights/antigravity-think-zh.git "$env:USERPROFIL
 git clone https://github.com/A16Nights/antigravity-think-zh.git ~/.gemini/config/plugins/think-zh
 ```
 
-重启或重载 Antigravity（`Ctrl+R`），在 **Plugins** 管理页确认 **思语中文 · Think-ZH** 已启用即可生效。
+重启或重载 Antigravity（`Ctrl+R`），在 **Plugins** 管理页确认 **思语 · ThinkLang** 已启用即可生效。
 
 <h2 id="mcp-tools">
 <picture>
@@ -159,8 +162,8 @@ git clone https://github.com/A16Nights/antigravity-think-zh.git ~/.gemini/config
 
 | 工具名 | 用途 |
 | --- | --- |
-| `think_zh_status` | 查看当前思考语言档位（`zh`/`en`）、各通道开关、去重策略、规则文件同步状态及注入预览 |
-| `think_zh_set` | 修改思考语言档位、静态规则开关、`SessionStart`/`PreInvocation` 开关、触发粒度或自定义指令文案 |
+| `think_zh_status` | 查看当前思考语言档位（`zh`/`ja`/`en`）、`allowNativeModels` 状态、各通道开关、去重策略、规则文件同步状态及注入预览 |
+| `think_zh_set` | 修改思考语言档位、允许内部模型开关、静态规则开关、`SessionStart`/`PreInvocation` 开关、触发粒度或自定义指令文案 |
 | `think_zh_preview` | 不写入磁盘地预览指定参数组合下生成的静态规则与 Hook 注入文本 |
 | `think_zh_reset` | 一键恢复默认配置并自动同步 `rules/AGENTS.md` |
 
@@ -204,7 +207,7 @@ node --test tests/think-zh.test.mjs
 | 🏛️ **苍蓝回廊——会话与工作区管理** | [antigravity-azure-corridor](https://github.com/A16Nights/antigravity-azure-corridor) | 纯官方原生会话与工作区同步、FTS5 全文检索、自选快捷标签栏、跨工作区转移续聊与新手引导 |
 | 🌌 **蓝汐——认知图谱长期记忆** | [antigravity-lanxi-memory](https://github.com/A16Nights/antigravity-lanxi-memory) | 五层纯 Markdown 真源记忆、CJK FTS5、潮汐遗忘曲线与交互式潮汐星海图谱 |
 | 💎 **苍蓝魂匣——人设卡与分层记忆** | [antigravity-soul-md](https://github.com/A16Nights/antigravity-soul-md) | 多人设卡热切换、工作区专属绑定、外接模型智能防掉线锚点与分层文件记忆 |
-| 💭 **思语中文——外接模型中文思考切换** &nbsp;`✦ 当前仓库` | [antigravity-think-zh](https://github.com/A16Nights/antigravity-think-zh) | 外接推理模型内部思考简体中文 / 英文热切换、双通道防漂移与实时注入预览 |
+| 💭 **思语 · ThinkLang——多语思考语言切换** &nbsp;`✦ 当前仓库` | [antigravity-think-zh](https://github.com/A16Nights/antigravity-think-zh) | 简体中文 / 日语 / 默认英文三档思考热切换、独立内部模型开关、双通道防漂移与实时注入预览 |
 | 🪄 **苍蓝魔杖——Windows 桌面与网页操控** | [antigravity-azure-wand](https://github.com/A16Nights/antigravity-azure-wand) | Windows 桌面与网页低打扰操控台、独立输入 15 状态 AI 光标、套装画廊混搭与外部光标导入 |
 | 🍃 **苍蓝流笺——拖拽发图与原生文件标签** | [antigravity-azure-drop](https://github.com/A16Nights/antigravity-azure-drop) | 零 `app.asar` 侵入、拖拽与粘贴插入原生文件标签、无损 PNG 截图落盘、图片缩略图灯箱与面包屑右键菜单 |
 | 🔭 **苍蓝星瞳——多账号 Gemini 网页副脑** &nbsp;`Beta` | [antigravity-azure-lens](https://github.com/A16Nights/antigravity-azure-lens) | 1:1 原生双态 Gemini 侧栏、双标签物理隔离、多账号独立 Profile 自动检测、免跳转内部弹窗与 MCP 静默调研审阅 |
