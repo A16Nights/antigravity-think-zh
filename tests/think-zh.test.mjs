@@ -99,6 +99,8 @@ test("normalize and resolveConfig handle casing, trimming, and invalid fallbacks
   assert.deepEqual(resolved, {
     thinkingLanguage: "ja",
     allowNativeModels: true,
+    nativeAllowPerTurn: false,
+    nativeAllowSessionStart: false,
     injectPrompt: false,
     injectSessionStart: true,
     injectPerTurn: true,
@@ -560,20 +562,51 @@ test("Japanese thinking preset (ja) and independent allowNativeModels toggle wor
   assert.equal(res.reason, "native_model_skipped");
   assert.equal(res.externalModel, false);
 
-  // 开启 allowNativeModels = true：基础 PreInvocation 与 SessionStart 对内部模型生效，且 externalModel 如实为 false
+  // 开启 allowNativeModels = true 但两个强化子开关仍关闭：
+  // 1) 内部模型仅第 1 次基础生效（native_base_once），第 2 轮新提问不再触发每轮前置强化（native_per_turn_disabled）
+  // 2) SessionStart 依然对内部模型返回 {}
   const nativeOn = store.updateConfig({ allowNativeModels: true });
   assert.equal(nativeOn.targetScope, "external_and_native_models");
+  assert.equal(nativeOn.config.nativeAllowPerTurn, false);
+  assert.equal(nativeOn.config.nativeAllowSessionStart, false);
 
   res = store.evaluatePreInvocation(
     { conversationId: "ja-native-1", modelName: "claude-opus-4-6", lastUserInput: "你好", invocationNum: 1 },
     evalOpts
   );
   assert.equal(res.shouldInject, true);
+  assert.equal(res.reason, "native_base_once");
   assert.equal(res.externalModel, false);
   assert.match(res.text, /日语/);
 
-  // SessionStart Hook 也允许内部模型注入日语提示
-  const ssOut = await runHookProcess(
+  // 新一轮用户输入：因为 nativeAllowPerTurn 仍是 false，不应触发每轮前置强化
+  res = store.evaluatePreInvocation(
+    { conversationId: "ja-native-1", modelName: "claude-opus-4-6", lastUserInput: "第二轮提问", invocationNum: 1 },
+    evalOpts
+  );
+  assert.equal(res.shouldInject, false);
+  assert.equal(res.reason, "native_per_turn_disabled");
+
+  // SessionStart 子开关未开时，内部模型仍跳过
+  let ssOut = await runHookProcess(
+    "hooks/session-start.mjs",
+    JSON.stringify({ conversationId: "ja-ss-native", modelName: "claude-opus-4-6" }),
+    hookEnv
+  );
+  assert.equal(ssOut.code, 0);
+  assert.deepEqual(JSON.parse(ssOut.stdout), {});
+
+  // 打开 nativeAllowPerTurn 和 nativeAllowSessionStart 子开关后，两个强化通道才对内部模型生效
+  store.updateConfig({ nativeAllowPerTurn: true, nativeAllowSessionStart: true });
+  res = store.evaluatePreInvocation(
+    { conversationId: "ja-native-1", modelName: "claude-opus-4-6", lastUserInput: "第三轮提问", invocationNum: 1 },
+    evalOpts
+  );
+  assert.equal(res.shouldInject, true);
+  assert.equal(res.reason, "per_user_turn");
+  assert.match(res.text, /日语/);
+
+  ssOut = await runHookProcess(
     "hooks/session-start.mjs",
     JSON.stringify({ conversationId: "ja-ss-native", modelName: "claude-opus-4-6" }),
     hookEnv

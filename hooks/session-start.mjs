@@ -27,8 +27,8 @@ async function main() {
   }
   const store = new ThinkZhStore();
   const cfg = store.loadConfig();
-  // 默认仅对使用外接自定义模型时生效；除非显式开启 allowNativeModels
-  if (!isExternalModel(input) && !cfg.allowNativeModels) {
+  // 默认仅对外部模型生效；内部模型需同时开启「允许对内部模型生效」总开关与「开场注入对内部模型生效」子开关
+  if (!isExternalModel(input) && !(cfg.allowNativeModels && cfg.nativeAllowSessionStart)) {
     process.stdout.write("{}\n");
     return;
   }

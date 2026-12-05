@@ -357,6 +357,37 @@
       display: none;
     }
 
+    .sub-switch-row {
+      margin-top: -4px;
+      margin-left: 14px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--card-muted);
+      border: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+
+    .sub-switch-row .switch-label {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sub-switch-row.disabled {
+      opacity: 0.45;
+      filter: grayscale(0.85);
+      cursor: not-allowed;
+    }
+
+    .sub-switch-row.disabled .slider,
+    .sub-switch-row.disabled .toggle {
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
     .seg {
       display: inline-flex;
       background: var(--bg);
@@ -608,7 +639,7 @@
         <div class="switch-row">
           <div class="switch-info">
             <div class="switch-label">允许对内部模型生效（默认关闭）</div>
-            <div class="switch-sub">独立开关：开启后允许基础思考语言注入（每轮前置强化 / 开场注入）作用于内部模型；其他仅外部模型功能保持原样</div>
+            <div class="switch-sub">基础总开关：开启后仅允许基础思考语言对内部模型生效一次，并解锁下方强化通道的内部模型子开关；其余仅外部模型功能保持原样</div>
           </div>
           <label class="toggle">
             <input type="checkbox" id="chkAllowNativeModels" />
@@ -618,11 +649,22 @@
 
         <div class="switch-row">
           <div class="switch-info">
-            <div class="switch-label">每轮前置强化（PreInvocation）</div>
-            <div class="switch-sub">默认开启；按回合去重注入当前思考语言指令（未开启上方开关时仅外部模型生效）</div>
+            <div class="switch-label">每轮前置强化（PreInvocation · 默认仅外部模型）</div>
+            <div class="switch-sub">默认开启；对外部模型按回合去重注入当前思考语言指令</div>
           </div>
           <label class="toggle">
             <input type="checkbox" id="chkPerTurn" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="subRowNativePerTurn" class="sub-switch-row disabled">
+          <div class="switch-info">
+            <div class="switch-label">↳ 允许每轮前置强化对内部模型生效</div>
+            <div class="switch-sub" id="subHintNativePerTurn">需先开启上方「允许对内部模型生效」总开关</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="chkNativeAllowPerTurn" disabled />
             <span class="slider"></span>
           </label>
         </div>
@@ -637,11 +679,22 @@
 
         <div class="switch-row">
           <div class="switch-info">
-            <div class="switch-label">新会话开场注入（SessionStart）</div>
-            <div class="switch-sub">会话启动时追加一次高权重系统提醒（未开启内部模型开关时仅外部模型生效）</div>
+            <div class="switch-label">新会话开场注入（SessionStart · 默认仅外部模型）</div>
+            <div class="switch-sub">会话启动时对外接模型追加一次高权重系统提醒</div>
           </div>
           <label class="toggle">
             <input type="checkbox" id="chkSessionStart" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="subRowNativeSessionStart" class="sub-switch-row disabled">
+          <div class="switch-info">
+            <div class="switch-label">↳ 允许新会话开场注入对内部模型生效</div>
+            <div class="switch-sub" id="subHintNativeSessionStart">需先开启上方「允许对内部模型生效」总开关</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="chkNativeAllowSessionStart" disabled />
             <span class="slider"></span>
           </label>
         </div>
@@ -786,6 +839,32 @@
       document.getElementById("chkSessionStart").checked = Boolean(cfg.injectSessionStart);
       document.getElementById("chkPerTurn").checked = Boolean(cfg.injectPerTurn);
 
+      const canNativePerTurn = allowNative && Boolean(cfg.injectPerTurn);
+      const chkNativePerTurn = document.getElementById("chkNativeAllowPerTurn");
+      chkNativePerTurn.checked = Boolean(cfg.nativeAllowPerTurn);
+      chkNativePerTurn.disabled = !canNativePerTurn;
+      document.getElementById("subRowNativePerTurn").classList.toggle("disabled", !canNativePerTurn);
+      document.getElementById("subHintNativePerTurn").textContent = !allowNative
+        ? "需先开启上方「允许对内部模型生效」总开关"
+        : !cfg.injectPerTurn
+          ? "需先开启「每轮前置强化」开关"
+          : cfg.nativeAllowPerTurn
+            ? "已允许：内部模型也会执行每轮前置强化"
+            : "默认关闭：内部模型仅基础单次生效，不做每轮前置强化";
+
+      const canNativeSessionStart = allowNative && Boolean(cfg.injectSessionStart);
+      const chkNativeSessionStart = document.getElementById("chkNativeAllowSessionStart");
+      chkNativeSessionStart.checked = Boolean(cfg.nativeAllowSessionStart);
+      chkNativeSessionStart.disabled = !canNativeSessionStart;
+      document.getElementById("subRowNativeSessionStart").classList.toggle("disabled", !canNativeSessionStart);
+      document.getElementById("subHintNativeSessionStart").textContent = !allowNative
+        ? "需先开启上方「允许对内部模型生效」总开关"
+        : !cfg.injectSessionStart
+          ? "需先开启「新会话开场注入」开关"
+          : cfg.nativeAllowSessionStart
+            ? "已允许：内部模型也会执行新会话开场注入"
+            : "默认关闭：开场注入仅对外部模型生效";
+
       const scopeBox = document.getElementById("scopeBox");
       scopeBox.classList.toggle("hidden", !cfg.injectPerTurn);
       document.getElementById("scopeUserTurn").classList.toggle("active", cfg.perTurnScope !== "every_invocation");
@@ -854,7 +933,19 @@
     document.getElementById("chkAllowNativeModels").addEventListener("change", (e) => {
       patchConfig(
         { allowNativeModels: e.target.checked },
-        e.target.checked ? "已允许基础思考注入对内部模型生效" : "已恢复仅对外部模型生效"
+        e.target.checked ? "已允许基础思考语言对内部模型生效（子开关已解锁）" : "已关闭内部模型生效（强化子开关已锁定）"
+      );
+    });
+    document.getElementById("chkNativeAllowPerTurn").addEventListener("change", (e) => {
+      patchConfig(
+        { nativeAllowPerTurn: e.target.checked },
+        e.target.checked ? "已允许每轮前置强化对内部模型生效" : "每轮前置强化已恢复仅对外部模型生效"
+      );
+    });
+    document.getElementById("chkNativeAllowSessionStart").addEventListener("change", (e) => {
+      patchConfig(
+        { nativeAllowSessionStart: e.target.checked },
+        e.target.checked ? "已允许新会话开场注入对内部模型生效" : "新会话开场注入已恢复仅对外部模型生效"
       );
     });
     document.getElementById("chkInjectPrompt").addEventListener("change", (e) => {

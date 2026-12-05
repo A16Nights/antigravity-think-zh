@@ -31,7 +31,15 @@ const TOOLS = [
         },
         allowNativeModels: {
           type: "boolean",
-          description: "独立开关：是否允许基础思考语言注入（PreInvocation / SessionStart）对 Antigravity 内部模型生效（默认关闭；其他仅外部模型功能保持不变）"
+          description: "总开关：是否允许基础思考语言对 Antigravity 内部模型生效（默认关闭；开启后仅基础单次生效，并解锁下方前置强化/开场注入的内部模型子开关）"
+        },
+        nativeAllowPerTurn: {
+          type: "boolean",
+          description: "子开关（需先开启 allowNativeModels）：是否允许「每轮前置强化（PreInvocation）」对内部模型生效（默认关闭）"
+        },
+        nativeAllowSessionStart: {
+          type: "boolean",
+          description: "子开关（需先开启 allowNativeModels）：是否允许「新会话开场注入（SessionStart）」对内部模型生效（默认关闭）"
         },
         injectPrompt: {
           type: "boolean",

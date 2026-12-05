@@ -1,7 +1,7 @@
 {
   "name": "think-zh",
   "displayName": "思语 · ThinkLang——多语思考语言切换",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "思语 · ThinkLang：面向推理模型的内部思考语言切换插件，支持简体中文、日语（常体）与默认英文三档即时热切换。默认通过外接模型守卫仅对外部自定义模型生效，并内置独立的「允许对内部模型生效」开关（默认关闭，不影响其他外部模型专属功能）。",
   "logo": "assets/logo.svg",
   "author": {

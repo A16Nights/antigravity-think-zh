@@ -1,6 +1,6 @@
 {
   "name": "antigravity-think-zh",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "ThinkLang (思语): Multi-language thinking/reasoning controller (Simplified Chinese / Japanese / Default English) for Antigravity models, with external-model-only guard by default and an optional toggle for native models.",
   "type": "module",
   "license": "MIT",
