@@ -169,7 +169,7 @@ Restart or reload Antigravity (`Ctrl+R`) and verify **ThinkLang (思语)** is en
 ### 🧪 Local Self-Test
 
 ```bash
-node --test tests/think-zh.test.mjs
+node --test
 ```
 
 <h2 id="storage">

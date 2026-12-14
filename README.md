@@ -170,7 +170,7 @@ git clone https://github.com/A16Nights/antigravity-think-zh.git ~/.gemini/config
 ### 🧪 本地自检
 
 ```bash
-node --test tests/think-zh.test.mjs
+node --test
 ```
 
 <h2 id="storage">
