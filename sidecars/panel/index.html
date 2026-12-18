@@ -912,12 +912,32 @@
       return _patchQueue;
     }
 
-    async function loadState() {
+    function isUserInteractingForAutoRefresh() {
+      if (document.hidden || awaitingResetConfirm || awaitingClearConfirm) return true;
+      if (document.querySelector('dialog[open], .modal.show, .modal.open, .popup.show, .popup.open, [role="dialog"]:not([hidden]):not([aria-hidden="true"])')) return true;
+      if (window.CSS?.supports("selector(:popover-open)") && document.querySelector(":popover-open")) return true;
+      const active = document.activeElement;
+      if (active?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(active?.tagName)) return true;
+      const saved = (currentState?.config?.customText || "").replace(/\r\n?/g, "\n");
+      return document.getElementById("customTextInput").value !== saved;
+    }
+
+    let loadingState = false;
+    async function loadState(silent = false) {
+      if (loadingState || (silent && isUserInteractingForAutoRefresh())) return;
+      loadingState = true;
+      const previous = currentState;
+      const queue = _patchQueue;
       try {
         const data = await apiFetch("/api/state");
+        // 请求期间可能开始编辑或保存配置，丢弃过时响应。
+        if (previous !== currentState || queue !== _patchQueue) return;
+        if (silent && isUserInteractingForAutoRefresh()) return;
         render(data);
       } catch (err) {
-        document.getElementById("previewBox").textContent = "加载状态失败: " + err.message;
+        if (!silent) document.getElementById("previewBox").textContent = "加载状态失败: " + err.message;
+      } finally {
+        loadingState = false;
       }
     }
 
@@ -1032,6 +1052,10 @@
     });
 
     loadState();
+    setInterval(() => loadState(true), 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadState(true);
+    });
   </script>
 
 <!-- AGY_UPDATE_CHECKER_WIDGET -->
