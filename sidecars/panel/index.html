@@ -923,8 +923,15 @@
     }
 
     let loadingState = false;
+    let _lastSilentStateSig = "";
+
     async function loadState(silent = false) {
       if (loadingState || (silent && isUserInteractingForAutoRefresh())) return;
+      if (silent) {
+        try {
+          if (window.getSelection && String(window.getSelection()).trim().length > 0) return;
+        } catch {}
+      }
       loadingState = true;
       const previous = currentState;
       const queue = _patchQueue;
@@ -933,7 +940,15 @@
         // 请求期间可能开始编辑或保存配置，丢弃过时响应。
         if (previous !== currentState || queue !== _patchQueue) return;
         if (silent && isUserInteractingForAutoRefresh()) return;
+        const nextSig = JSON.stringify(data);
+        if (silent && nextSig === _lastSilentStateSig) return;
+        _lastSilentStateSig = nextSig;
+        const scrollX = window.scrollX || 0;
+        const scrollY = window.scrollY || 0;
         render(data);
+        if (silent && (window.scrollX !== scrollX || window.scrollY !== scrollY)) {
+          window.scrollTo(scrollX, scrollY);
+        }
       } catch (err) {
         if (!silent) document.getElementById("previewBox").textContent = "加载状态失败: " + err.message;
       } finally {
